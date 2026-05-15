@@ -194,16 +194,16 @@ const css = `
   .card-img {
     width: 80px;
     height: 80px;
-    object-fit: cover;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     background: #0a1a0d;
     font-size: 32px;
+    overflow: hidden;
   }
   .card-img img {
-    width: 100%; height: 100%; object-fit: cover;
+    width: 100%; height: 100%; object-fit: contain;
   }
 
   .card-body {
@@ -401,14 +401,19 @@ const css = `
   .detail-img-wrap {
     position: relative;
     width: 100%;
-    height: 240px;
     background: #0a1a0d;
     display: flex;
     align-items: center;
     justify-content: center;
+    min-height: 180px;
+    max-height: 70vh;
+    overflow: hidden;
   }
   .detail-img-wrap img {
-    width: 100%; height: 100%; object-fit: cover;
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: contain;
   }
   .detail-img-emoji {
     font-size: 80px;
@@ -497,7 +502,202 @@ const css = `
   }
   .detail-close:hover { color: var(--text); border-color: var(--green); }
 
-  /* FORM SHEET */
+  /* TIER CAROUSEL MODAL */
+  .carousel-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.95);
+    display: flex;
+    flex-direction: column;
+    z-index: 250;
+    backdrop-filter: blur(10px);
+  }
+
+  .carousel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    flex-shrink: 0;
+  }
+
+  .carousel-tier-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 4px;
+    text-shadow: 0 0 16px currentColor;
+  }
+
+  .carousel-counter {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 2px;
+    opacity: 0.6;
+  }
+
+  .carousel-close {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 14px;
+    color: var(--muted);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    cursor: pointer;
+  }
+
+  .carousel-track-wrap {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .carousel-track {
+    display: flex;
+    height: 100%;
+    transition: transform 0.35s cubic-bezier(.22,1,.36,1);
+    will-change: transform;
+  }
+
+  .carousel-slide {
+    min-width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+
+  .carousel-img-wrap {
+    width: 100%;
+    background: #060e08;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    min-height: 200px;
+    flex-shrink: 0;
+  }
+  .carousel-img-wrap img {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: contain;
+    max-height: 60vh;
+  }
+  .carousel-img-emoji {
+    font-size: 100px;
+    padding: 40px;
+  }
+
+  .carousel-score-badge {
+    position: absolute;
+    top: 12px; right: 12px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 2px;
+    padding: 4px 16px;
+    border-radius: 10px;
+    border: 2px solid;
+    backdrop-filter: blur(10px);
+    background: rgba(5,13,7,0.8);
+    line-height: 1;
+    text-shadow: 0 0 14px currentColor;
+  }
+
+  .carousel-info {
+    width: 100%;
+    padding: 16px 20px 24px;
+  }
+
+  .carousel-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .carousel-taste-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    margin-top: 10px;
+  }
+
+  .carousel-taste {
+    font-size: 16px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .carousel-date {
+    font-size: 11px;
+    color: #2a4a30;
+    margin-top: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .carousel-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 0 16px;
+    flex-shrink: 0;
+  }
+
+  .carousel-dot {
+    width: 6px; height: 6px;
+    border-radius: 3px;
+    background: var(--border);
+    transition: all 0.25s;
+  }
+  .carousel-dot.active {
+    width: 20px;
+    background: currentColor;
+  }
+
+  .carousel-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(5,13,7,0.7);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--muted);
+    transition: all 0.15s;
+    z-index: 10;
+  }
+  .carousel-nav:hover { color: var(--text); border-color: var(--green); }
+  .carousel-nav.prev { left: 8px; }
+  .carousel-nav.next { right: 8px; }
+  .carousel-nav:disabled { opacity: 0.2; pointer-events: none; }
+
+  .tier-header-clickable {
+    cursor: pointer;
+    user-select: none;
+    transition: opacity 0.15s;
+  }
+  .tier-header-clickable:hover { opacity: 0.85; }
+  .tier-header-clickable:active { opacity: 0.7; }
+
+  .tier-header-hint {
+    font-size: 10px;
+    letter-spacing: 1px;
+    opacity: 0.45;
+    text-transform: uppercase;
+    margin-left: 6px;
+  }
+
+
   .form-overlay {
     position: fixed; inset: 0;
     background: rgba(0,0,0,0.85);
@@ -625,12 +825,14 @@ const css = `
     border-radius: 10px;
     overflow: hidden;
     position: relative;
+    background: #0a1a0d;
   }
   .photo-preview img {
     width: 100%;
-    max-height: 160px;
-    object-fit: cover;
+    height: auto;
     display: block;
+    object-fit: contain;
+    max-height: 300px;
   }
   .photo-change {
     position: absolute; bottom: 8px; right: 8px;
