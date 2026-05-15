@@ -1,6 +1,4 @@
 import { useState, useRef, useEffect } from "react";
-
-/* 🔥 FIREBASE */
 import { initializeApp } from "firebase/app";
 import {
   getFirestore,
@@ -25,35 +23,679 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const ratingsRef = collection(db, "ratings");
 
-/* TIERS */
 const TIERS = [
-  { label: "A+", min: 9.9, max: 10, color: "#00ff7f", bg: "#003318", border: "#00ff7f" },
-  { label: "A", min: 9, max: 9.9, color: "#1db954", bg: "#002a14", border: "#1db954" },
-  { label: "B", min: 8, max: 8.9, color: "#4fc97a", bg: "#001e0f", border: "#4fc97a" },
-  { label: "C", min: 7, max: 7.9, color: "#f5c518", bg: "#1a1400", border: "#f5c518" },
-  { label: "D", min: 6, max: 6.9, color: "#e07b20", bg: "#1a0e00", border: "#e07b20" },
-  { label: "E", min: 5, max: 5.9, color: "#e05050", bg: "#1a0000", border: "#e05050" },
-  { label: "F", min: 0, max: 5, color: "#a00000", bg: "#120000", border: "#a00000" },
+  { label: "A+", min: 9.9, max: 10,  color: "#00ff7f", bg: "linear-gradient(135deg,#003318,#004d22)", border: "#00ff7f", glow: "0 0 20px #00ff7f55" },
+  { label: "A",  min: 9,   max: 9.9,  color: "#1db954", bg: "linear-gradient(135deg,#002a14,#003a1c)", border: "#1db954", glow: "0 0 16px #1db95444" },
+  { label: "B",  min: 8,   max: 8.9,  color: "#4fc97a", bg: "linear-gradient(135deg,#001e0f,#002d18)", border: "#4fc97a", glow: "0 0 12px #4fc97a33" },
+  { label: "C",  min: 7,   max: 7.9,  color: "#f5c518", bg: "linear-gradient(135deg,#1a1400,#261e00)", border: "#f5c518", glow: "0 0 12px #f5c51833" },
+  { label: "D",  min: 6,   max: 6.9,  color: "#e07b20", bg: "linear-gradient(135deg,#1a0e00,#261400)", border: "#e07b20", glow: "0 0 12px #e07b2033" },
+  { label: "E",  min: 5,   max: 5.9,  color: "#e05050", bg: "linear-gradient(135deg,#1a0000,#280000)", border: "#e05050", glow: "0 0 12px #e0505033" },
+  { label: "F",  min: 0,   max: 4.9,  color: "#a00000", bg: "linear-gradient(135deg,#120000,#1c0000)", border: "#a00000", glow: "0 0 8px #a0000033" },
 ];
 
 function getTier(score) {
   return TIERS.find(t => score >= t.min && score <= t.max) || TIERS[TIERS.length - 1];
 }
 
-/* ---------------- APP ---------------- */
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #1db954;
+    --green-bright: #00ff7f;
+    --bg: #050d07;
+    --surface: #0a160c;
+    --surface2: #0f1f12;
+    --border: #1a3320;
+    --text: #e8f5ea;
+    --muted: #4a7a54;
+  }
+
+  body { background: var(--bg); }
+
+  .app {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* scanline overlay */
+  .app::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,80,0.015) 2px, rgba(0,255,80,0.015) 4px);
+    pointer-events: none; z-index: 1000;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px 0;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .logo-icon {
+    font-size: 28px;
+    filter: drop-shadow(0 0 8px #00ff7f88);
+  }
+
+  .logo-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 4px;
+    color: var(--green-bright);
+    text-shadow: 0 0 20px #00ff7f66, 0 0 40px #00ff7f33;
+    line-height: 1;
+  }
+
+  .logo-sub {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    line-height: 1;
+    margin-top: 2px;
+  }
+
+  .add-btn {
+    background: linear-gradient(135deg, #1db954, #00ff7f);
+    border: none;
+    padding: 9px 18px;
+    border-radius: 24px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 2px;
+    color: #050d07;
+    cursor: pointer;
+    box-shadow: 0 0 20px #1db95455;
+    transition: all 0.2s;
+  }
+  .add-btn:hover {
+    box-shadow: 0 0 30px #00ff7f88;
+    transform: scale(1.05);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 10px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 15px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .tab-btn.active {
+    color: var(--green-bright);
+    border-bottom-color: var(--green-bright);
+    text-shadow: 0 0 10px #00ff7f88;
+  }
+
+  /* CONTENT */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: #1a3320 transparent;
+  }
+
+  /* LIST CARD */
+  .monster-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 10px;
+    display: flex;
+    overflow: hidden;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .monster-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--tier-color, var(--green));
+    box-shadow: 0 0 8px var(--tier-color, var(--green));
+  }
+  .monster-card:hover {
+    border-color: var(--tier-color, var(--green));
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    transform: translateY(-1px);
+  }
+
+  .card-img {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0a1a0d;
+    font-size: 32px;
+  }
+  .card-img img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+
+  .card-body {
+    flex: 1;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .card-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 1px;
+    color: var(--text);
+  }
+
+  .card-score {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    color: var(--tier-color, var(--green));
+    text-shadow: 0 0 10px var(--tier-color, var(--green));
+    line-height: 1;
+  }
+
+  .card-tier-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 12px;
+    letter-spacing: 1px;
+    border: 1px solid var(--tier-color, var(--green));
+    color: var(--tier-color, var(--green));
+    margin-top: 2px;
+  }
+
+  .card-taste {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-style: italic;
+    line-height: 1.3;
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .icon-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .icon-btn:hover {
+    background: rgba(29,185,84,0.15);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  .icon-btn.del:hover {
+    background: rgba(224,80,80,0.15);
+    border-color: #e05050;
+    color: #e05050;
+  }
+
+  /* TIER LIST */
+  .tier-row {
+    margin-bottom: 8px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .tier-header {
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .tier-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    min-width: 30px;
+  }
+
+  .tier-range {
+    font-size: 11px;
+    letter-spacing: 1px;
+    opacity: 0.6;
+    text-transform: uppercase;
+  }
+
+  .tier-count {
+    margin-left: auto;
+    font-size: 11px;
+    opacity: 0.5;
+    font-family: 'Bebas Neue';
+    letter-spacing: 1px;
+  }
+
+  .tier-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+    background: rgba(5,13,7,0.6);
+    min-height: 36px;
+  }
+
+  .tier-item {
+    position: relative;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .tier-item:hover {
+    transform: scale(1.08);
+    z-index: 2;
+  }
+  .tier-item img {
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    display: block;
+  }
+  .tier-item-emoji {
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    background: #0a1a0d;
+  }
+  .tier-item-score {
+    position: absolute;
+    top: 2px; right: 3px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 11px;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    line-height: 1;
+  }
+
+  .tier-empty {
+    font-size: 11px;
+    color: #2a4a2e;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    align-self: center;
+  }
+
+  /* MODAL DETAIL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 20px;
+    backdrop-filter: blur(8px);
+  }
+
+  .detail-modal {
+    background: var(--surface);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 360px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    animation: slideUp 0.25s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(30px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+
+  .detail-img-wrap {
+    position: relative;
+    width: 100%;
+    height: 240px;
+    background: #0a1a0d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .detail-img-wrap img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .detail-img-emoji {
+    font-size: 80px;
+  }
+
+  .detail-score-badge {
+    position: absolute;
+    top: 12px; right: 12px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 2px;
+    padding: 4px 14px;
+    border-radius: 10px;
+    border: 2px solid;
+    backdrop-filter: blur(10px);
+    background: rgba(5,13,7,0.75);
+    line-height: 1;
+    text-shadow: 0 0 14px currentColor;
+  }
+
+  .detail-body {
+    padding: 16px 20px 20px;
+  }
+
+  .detail-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .detail-tier-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 6px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 2px;
+    border: 1px solid;
+    margin-bottom: 10px;
+  }
+
+  .detail-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 10px 0;
+  }
+
+  .detail-taste-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .detail-taste {
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .detail-date {
+    font-size: 11px;
+    color: #2a4a30;
+    margin-top: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .detail-close {
+    position: absolute;
+    top: 12px; left: 12px;
+    background: rgba(5,13,7,0.75);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    color: var(--muted);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: all 0.15s;
+  }
+  .detail-close:hover { color: var(--text); border-color: var(--green); }
+
+  /* FORM SHEET */
+  .form-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    align-items: flex-end;
+    z-index: 300;
+    backdrop-filter: blur(6px);
+  }
+
+  .form-sheet {
+    background: var(--surface);
+    width: 100%;
+    border-radius: 24px 24px 0 0;
+    border-top: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    padding: 0 0 32px;
+    animation: sheetUp 0.3s cubic-bezier(.22,1,.36,1);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  @keyframes sheetUp {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+  }
+
+  .sheet-handle {
+    width: 40px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+
+  .sheet-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--green-bright);
+    text-shadow: 0 0 12px #00ff7f55;
+    padding: 16px 20px 0;
+  }
+
+  .form-group {
+    padding: 8px 20px 0;
+  }
+
+  .form-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .form-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(29,185,84,0.12);
+  }
+  .form-input::placeholder { color: #2a4a30; }
+
+  .score-display {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+
+  .score-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px;
+    line-height: 1;
+    min-width: 48px;
+    text-align: center;
+  }
+
+  .score-tier-pill {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 1px;
+    padding: 2px 10px;
+    border-radius: 6px;
+    border: 1px solid currentColor;
+  }
+
+  .score-slider {
+    flex: 1;
+    accent-color: var(--green);
+    cursor: pointer;
+  }
+
+  .photo-upload {
+    width: 100%;
+    background: var(--surface2);
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .photo-upload:hover {
+    border-color: var(--green);
+    background: rgba(29,185,84,0.05);
+  }
+
+  .photo-preview {
+    width: 100%;
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+  }
+  .photo-preview img {
+    width: 100%;
+    max-height: 160px;
+    object-fit: cover;
+    display: block;
+  }
+  .photo-change {
+    position: absolute; bottom: 8px; right: 8px;
+    background: rgba(5,13,7,0.8);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .form-actions {
+    display: flex;
+    gap: 10px;
+    padding: 16px 20px 0;
+  }
+
+  .btn-primary {
+    flex: 1;
+    background: linear-gradient(135deg, #1db954, #00ff7f);
+    border: none;
+    border-radius: 12px;
+    padding: 13px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: #050d07;
+    cursor: pointer;
+    box-shadow: 0 0 20px #1db95440;
+    transition: all 0.2s;
+  }
+  .btn-primary:hover {
+    box-shadow: 0 0 30px #00ff7f77;
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 18px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover {
+    border-color: var(--muted);
+    color: var(--text);
+  }
+`;
+
 export default function App() {
   const [tab, setTab] = useState("list");
   const [ratings, setRatings] = useState([]);
-
   const [showForm, setShowForm] = useState(false);
   const [editItem, setEditItem] = useState(null);
-
   const [form, setForm] = useState({ name: "", score: "5", taste: "", photoUrl: "" });
   const [preview, setPreview] = useState(null);
-
+  const [detailItem, setDetailItem] = useState(null);
   const fileRef = useRef();
 
-  /* 🔥 FIRESTORE LIVE */
   useEffect(() => {
     const unsub = onSnapshot(ratingsRef, (snap) => {
       const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -63,25 +705,20 @@ export default function App() {
   }, []);
 
   const sorted = [...ratings].sort((a, b) => b.score - a.score);
+  const currentScore = parseFloat(form.score) || 0;
+  const currentTier = getTier(currentScore);
 
-  /* ADD / EDIT */
   const handleSubmit = async () => {
     const score = parseFloat(form.score);
     if (!form.name) return;
-
     if (editItem) {
-      await updateDoc(doc(db, "ratings", editItem), {
-        ...form,
-        score,
-      });
+      await updateDoc(doc(db, "ratings", editItem), { ...form, score });
     } else {
       await addDoc(ratingsRef, {
-        ...form,
-        score,
+        ...form, score,
         date: new Date().toLocaleDateString("nl-BE"),
       });
     }
-
     setShowForm(false);
     setEditItem(null);
   };
@@ -92,8 +729,8 @@ export default function App() {
 
   const openEdit = (item) => {
     setEditItem(item.id);
-    setForm(item);
-    setPreview(item.photoUrl);
+    setForm({ name: item.name, score: String(item.score), taste: item.taste || "", photoUrl: item.photoUrl || "" });
+    setPreview(item.photoUrl || null);
     setShowForm(true);
   };
 
@@ -104,11 +741,9 @@ export default function App() {
     setShowForm(true);
   };
 
-  /* FILE */
   const handleFile = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
     const reader = new FileReader();
     reader.onload = (ev) => {
       setPreview(ev.target.result);
@@ -118,180 +753,248 @@ export default function App() {
   };
 
   return (
-    <div style={{
-      position: "fixed",
-      inset: 0,
-      background: "#050d07",
-      color: "#fff",
-      fontFamily: "'Segoe UI', system-ui",
-      display: "flex",
-      flexDirection: "column"
-    }}>
+    <>
+      <style>{css}</style>
+      <div className="app">
 
-      {/* HEADER */}
-      <div style={{
-        background: "#07130a",
-        borderBottom: "1px solid #1a3a20",
-        padding: 12
-      }}>
-        <div style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center"
-        }}>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <span style={{ fontSize: 22 }}>🐉</span>
-            <b style={{ color: "#1db954" }}>MONSTER</b>
-          </div>
-
-          <button onClick={openAdd} style={{
-            background: "#1db954",
-            border: "none",
-            padding: "8px 14px",
-            borderRadius: 20,
-            fontWeight: 700
-          }}>
-            + Toevoegen
-          </button>
-        </div>
-
-        {/* TABS */}
-        <div style={{ display: "flex", marginTop: 10 }}>
-          {["list", "tier"].map(t => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              style={{
-                flex: 1,
-                padding: 8,
-                background: "none",
-                border: "none",
-                color: tab === t ? "#1db954" : "#2a4a2e",
-                borderBottom: tab === t ? "2px solid #1db954" : "none"
-              }}
-            >
-              {t === "list" ? "📋 Overzicht" : "🏆 Tier List"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* CONTENT */}
-      <div style={{ flex: 1, overflowY: "auto", padding: 10 }}>
-
-        {/* LIST */}
-        {tab === "list" && sorted.map(item => {
-          const tier = getTier(item.score);
-
-          return (
-            <div key={item.id} style={{
-              background: "#0c1a0f",
-              borderRadius: 12,
-              marginBottom: 10,
-              display: "flex"
-            }}>
-              <div style={{ width: 80 }}>
-                {item.photoUrl ? <img src={item.photoUrl} style={{ width: "100%" }} /> : "🥤"}
-              </div>
-
-              <div style={{ flex: 1, padding: 10 }}>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <b>{item.name}</b>
-                  <span style={{ color: "#1db954" }}>{item.score}</span>
-                </div>
-
-                <div style={{ fontSize: 12, color: "#3a6a4a" }}>
-                  {item.taste}
-                </div>
-
-                <div style={{ marginTop: 8 }}>
-                  <button onClick={() => openEdit(item)}>✏️</button>
-                  <button onClick={() => handleDelete(item.id)}>🗑</button>
-                </div>
+        {/* HEADER */}
+        <div className="header">
+          <div className="header-top">
+            <div className="logo">
+              <span className="logo-icon">⚡</span>
+              <div>
+                <div className="logo-text">Monster</div>
+                <div className="logo-sub">Tier List</div>
               </div>
             </div>
-          );
-        })}
+            <button className="add-btn" onClick={openAdd}>+ Toevoegen</button>
+          </div>
+          <div className="tabs">
+            {[
+              { id: "list", label: "📋 Overzicht" },
+              { id: "tier", label: "🏆 Tier List" },
+            ].map(t => (
+              <button
+                key={t.id}
+                className={`tab-btn${tab === t.id ? " active" : ""}`}
+                onClick={() => setTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-        {/* TIERS */}
-        {tab === "tier" && TIERS.map(tier => {
-          const items = sorted.filter(r => r.score >= tier.min && r.score <= tier.max);
+        {/* CONTENT */}
+        <div className="content">
 
-          return (
-            <div key={tier.label} style={{ marginBottom: 10 }}>
-              <div style={{
-                background: tier.bg,
-                padding: 10,
-                borderLeft: `5px solid ${tier.border}`,
-                fontWeight: 800
-              }}>
-                {tier.label} ({items.length})
-              </div>
-
-              <div style={{ display: "flex", gap: 8, padding: 8 }}>
-                {items.map(item => (
-                  <div key={item.id}>
-                    {item.photoUrl
-                      ? <img src={item.photoUrl} style={{ width: 50 }} />
-                      : "🥤"}
+          {/* LIST VIEW */}
+          {tab === "list" && sorted.map(item => {
+            const tier = getTier(item.score);
+            return (
+              <div
+                key={item.id}
+                className="monster-card"
+                style={{ "--tier-color": tier.color }}
+              >
+                <div className="card-img">
+                  {item.photoUrl
+                    ? <img src={item.photoUrl} alt={item.name} />
+                    : "🥤"}
+                </div>
+                <div className="card-body">
+                  <div>
+                    <div className="card-top">
+                      <div>
+                        <div className="card-name">{item.name}</div>
+                        <span className="card-tier-badge" style={{ "--tier-color": tier.color }}>
+                          TIER {tier.label}
+                        </span>
+                      </div>
+                      <div className="card-score">{item.score}</div>
+                    </div>
+                    {item.taste && (
+                      <div className="card-taste">"{item.taste}"</div>
+                    )}
                   </div>
-                ))}
+                  <div className="card-actions">
+                    <button className="icon-btn" onClick={() => openEdit(item)}>✏️ Bewerken</button>
+                    <button className="icon-btn del" onClick={() => handleDelete(item.id)}>🗑 Verwijderen</button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          {/* TIER VIEW */}
+          {tab === "tier" && TIERS.map(tier => {
+            const items = sorted.filter(r => r.score >= tier.min && r.score <= tier.max);
+            return (
+              <div key={tier.label} className="tier-row" style={{ borderColor: tier.border + "44" }}>
+                <div
+                  className="tier-header"
+                  style={{ background: tier.bg, borderLeft: `4px solid ${tier.border}`, boxShadow: tier.glow }}
+                >
+                  <span className="tier-label" style={{ color: tier.color }}>{tier.label}</span>
+                  <span className="tier-range" style={{ color: tier.color }}>
+                    {tier.min === 9.9 ? "10" : tier.min}–{tier.max === 10 ? "10" : tier.max}
+                  </span>
+                  <span className="tier-count">{items.length} monster{items.length !== 1 ? "s" : ""}</span>
+                </div>
+                <div className="tier-items">
+                  {items.length === 0
+                    ? <span className="tier-empty">Leeg</span>
+                    : items.map(item => (
+                        <div
+                          key={item.id}
+                          className="tier-item"
+                          style={{ border: `1px solid ${tier.border}66`, boxShadow: `0 0 8px ${tier.border}33` }}
+                          onClick={() => setDetailItem(item)}
+                          title={item.name}
+                        >
+                          {item.photoUrl
+                            ? <img src={item.photoUrl} alt={item.name} />
+                            : <div className="tier-item-emoji">🥤</div>
+                          }
+                          <div className="tier-item-score" style={{ color: tier.color }}>{item.score}</div>
+                        </div>
+                      ))
+                  }
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* DETAIL MODAL */}
+        {detailItem && (() => {
+          const tier = getTier(detailItem.score);
+          return (
+            <div className="modal-overlay" onClick={() => setDetailItem(null)}>
+              <div className="detail-modal" onClick={e => e.stopPropagation()}>
+                <div className="detail-img-wrap" style={{ position: "relative" }}>
+                  {detailItem.photoUrl
+                    ? <img src={detailItem.photoUrl} alt={detailItem.name} />
+                    : <div className="detail-img-emoji">🥤</div>
+                  }
+                  {/* Close */}
+                  <button className="detail-close" onClick={() => setDetailItem(null)}>✕ Sluiten</button>
+                  {/* Score badge top right */}
+                  <div
+                    className="detail-score-badge"
+                    style={{ color: tier.color, borderColor: tier.color }}
+                  >
+                    {detailItem.score}
+                  </div>
+                </div>
+                <div className="detail-body">
+                  <div className="detail-name">{detailItem.name}</div>
+                  <div
+                    className="detail-tier-badge"
+                    style={{ color: tier.color, borderColor: tier.color }}
+                  >
+                    Tier {tier.label}
+                  </div>
+                  {detailItem.taste && (
+                    <>
+                      <div className="detail-divider" />
+                      <div className="detail-taste-label">Smaak</div>
+                      <div className="detail-taste">{detailItem.taste}</div>
+                    </>
+                  )}
+                  {detailItem.date && (
+                    <div className="detail-date">📅 Toegevoegd op {detailItem.date}</div>
+                  )}
+                </div>
               </div>
             </div>
           );
-        })}
-      </div>
+        })()}
 
-      {/* FORM */}
-      {showForm && (
-        <div style={{
-          position: "fixed",
-          inset: 0,
-          background: "rgba(0,0,0,0.9)",
-          display: "flex",
-          alignItems: "flex-end"
-        }}>
-          <div style={{
-            background: "#08140a",
-            width: "100%",
-            padding: 20
-          }}>
-            <input
-              placeholder="Naam"
-              value={form.name}
-              onChange={e => setForm({ ...form, name: e.target.value })}
-            />
+        {/* ADD / EDIT FORM */}
+        {showForm && (
+          <div className="form-overlay">
+            <div className="form-sheet">
+              <div className="sheet-handle" />
+              <div className="sheet-title">
+                {editItem ? "✏️ Bewerken" : "⚡ Nieuw Monster"}
+              </div>
 
-            <input
-              type="range"
-              min="0"
-              max="10"
-              step="0.1"
-              value={form.score}
-              onChange={e => setForm({ ...form, score: e.target.value })}
-            />
+              {/* Name */}
+              <div className="form-group">
+                <label className="form-label">Naam</label>
+                <input
+                  className="form-input"
+                  placeholder="bv. Monster Ultra White"
+                  value={form.name}
+                  onChange={e => setForm({ ...form, name: e.target.value })}
+                />
+              </div>
 
-            <input
-              placeholder="Taste"
-              value={form.taste}
-              onChange={e => setForm({ ...form, taste: e.target.value })}
-            />
+              {/* Score */}
+              <div className="form-group">
+                <label className="form-label">Score</label>
+                <div className="score-display">
+                  <div className="score-value" style={{ color: currentTier.color, textShadow: `0 0 10px ${currentTier.color}88` }}>
+                    {parseFloat(form.score).toFixed(1)}
+                  </div>
+                  <span className="score-tier-pill" style={{ color: currentTier.color }}>
+                    {currentTier.label}
+                  </span>
+                  <input
+                    className="score-slider"
+                    type="range"
+                    min="0" max="10" step="0.1"
+                    value={form.score}
+                    onChange={e => setForm({ ...form, score: e.target.value })}
+                  />
+                </div>
+              </div>
 
-            <input type="file" onChange={handleFile} />
+              {/* Taste */}
+              <div className="form-group">
+                <label className="form-label">Smaaknotitie</label>
+                <input
+                  className="form-input"
+                  placeholder="bv. Fris, licht zoet, citrustintje"
+                  value={form.taste}
+                  onChange={e => setForm({ ...form, taste: e.target.value })}
+                />
+              </div>
 
-            {preview && <img src={preview} style={{ width: 100 }} />}
+              {/* Photo */}
+              <div className="form-group">
+                <label className="form-label">Foto</label>
+                {preview ? (
+                  <div className="photo-preview">
+                    <img src={preview} alt="preview" />
+                    <button className="photo-change" onClick={() => fileRef.current.click()}>
+                      🔄 Wijzigen
+                    </button>
+                  </div>
+                ) : (
+                  <div className="photo-upload" onClick={() => fileRef.current.click()}>
+                    <div style={{ fontSize: 28, marginBottom: 6 }}>📷</div>
+                    <div style={{ fontSize: 13, color: "var(--muted)", letterSpacing: 1 }}>
+                      Tik om foto te uploaden
+                    </div>
+                  </div>
+                )}
+                <input type="file" accept="image/*" ref={fileRef} style={{ display: "none" }} onChange={handleFile} />
+              </div>
 
-            <button onClick={handleSubmit}>
-              {editItem ? "Opslaan" : "Toevoegen"}
-            </button>
-
-            <button onClick={() => setShowForm(false)}>
-              Annuleren
-            </button>
+              {/* Buttons */}
+              <div className="form-actions">
+                <button className="btn-secondary" onClick={() => setShowForm(false)}>Annuleren</button>
+                <button className="btn-primary" onClick={handleSubmit}>
+                  {editItem ? "Opslaan" : "Toevoegen"}
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-    </div>
+      </div>
+    </>
   );
 }
