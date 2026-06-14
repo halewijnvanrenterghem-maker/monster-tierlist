@@ -9,7 +9,6 @@ import {
   doc,
   updateDoc,
   setDoc,
-  getDoc,
 } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -24,7 +23,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const ratingsRef = collection(db, "ratings");
-const countersRef = collection(db, "counters");
+const exercisesRef = collection(db, "exercises");
 
 const TIERS = [
   { label: "A+", min: 9.9, max: 10,  color: "#00ff7f", bg: "linear-gradient(135deg,#003318,#004d22)", border: "#00ff7f", glow: "0 0 20px #00ff7f55" },
@@ -36,10 +35,28 @@ const TIERS = [
   { label: "F",  min: 0,   max: 4.9,  color: "#a00000", bg: "linear-gradient(135deg,#120000,#1c0000)", border: "#a00000", glow: "0 0 8px #a0000033" },
 ];
 
-const PERSONS = ["Halewijn", "Reinout", "Siben"];
+const MUSCLE_GROUPS = [
+  { id: "chest",      label: "Chest",      emoji: "💪", color: "#e05050" },
+  { id: "rug",        label: "Rug",        emoji: "🔙", color: "#1db954" },
+  { id: "tricep",     label: "Tricep",     emoji: "💥", color: "#4fc97a" },
+  { id: "bicep",      label: "Bicep",      emoji: "🦾", color: "#00ff7f" },
+  { id: "forearms",   label: "Onderarmen", emoji: "🤜", color: "#f5c518" },
+  { id: "schouders",  label: "Schouders",  emoji: "🏔️", color: "#e07b20" },
+  { id: "benen",      label: "Benen",      emoji: "🦵", color: "#a78bfa" },
+];
+
+const PERSONS = [
+  { id: "halewijn", label: "Halewijn", emoji: "🦁" },
+  { id: "siben",    label: "Siben",    emoji: "🦅" },
+  { id: "reinout",  label: "Reinout",  emoji: "🐺" },
+];
 
 function getTier(score) {
   return TIERS.find(t => score >= t.min && score <= t.max) || TIERS[TIERS.length - 1];
+}
+
+function getMuscleGroup(id) {
+  return MUSCLE_GROUPS.find(m => m.id === id) || MUSCLE_GROUPS[0];
 }
 
 const css = `
@@ -108,92 +125,6 @@ const css = `
   }
   .tab-btn.active { color: var(--green-bright); border-bottom-color: var(--green-bright); text-shadow: 0 0 10px #00ff7f88; }
   .content { flex: 1; overflow-y: auto; padding: 12px; scrollbar-width: thin; scrollbar-color: #1a3320 transparent; }
-
-  /* COUNTERS TAB */
-  .counters-page { padding: 4px 0; }
-  .counters-title {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 14px; letter-spacing: 4px;
-    color: var(--muted); text-transform: uppercase;
-    text-align: center; margin-bottom: 16px;
-  }
-  .counter-card {
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    margin-bottom: 14px;
-    overflow: hidden;
-    position: relative;
-  }
-  .counter-card::before {
-    content: '';
-    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-    background: var(--green-bright);
-    box-shadow: 0 0 10px #00ff7f77;
-  }
-  .counter-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 16px 8px 20px;
-  }
-  .counter-name {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 22px; letter-spacing: 3px;
-    color: var(--text);
-  }
-  .counter-emoji { font-size: 22px; }
-  .counter-body {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 20px;
-    padding: 10px 20px 18px;
-  }
-  .counter-btn {
-    width: 52px; height: 52px;
-    border-radius: 50%;
-    border: 2px solid var(--border);
-    background: var(--surface);
-    color: var(--text);
-    font-size: 26px;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    transition: all 0.15s;
-    line-height: 1;
-    font-family: 'Bebas Neue', sans-serif;
-  }
-  .counter-btn.minus:hover { border-color: #e05050; color: #e05050; background: rgba(224,80,80,0.12); }
-  .counter-btn.plus:hover { border-color: var(--green-bright); color: var(--green-bright); background: rgba(0,255,127,0.1); box-shadow: 0 0 16px #00ff7f44; }
-  .counter-number {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 64px;
-    line-height: 1;
-    color: var(--green-bright);
-    text-shadow: 0 0 20px #00ff7f77;
-    min-width: 90px;
-    text-align: center;
-  }
-  .counter-label {
-    font-size: 10px; letter-spacing: 3px;
-    color: var(--muted); text-transform: uppercase;
-    text-align: center; margin-top: -6px; padding-bottom: 4px;
-  }
-  .counter-reset {
-    display: block;
-    width: calc(100% - 40px);
-    margin: 0 20px 16px;
-    background: none;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 6px;
-    color: var(--muted);
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 12px; letter-spacing: 2px;
-    cursor: pointer; transition: all 0.15s;
-    text-transform: uppercase;
-  }
-  .counter-reset:hover { border-color: #e05050; color: #e05050; }
 
   /* LIST CARD */
   .monster-card {
@@ -283,8 +214,6 @@ const css = `
   .carousel-nav.prev { left: 10px; }
   .carousel-nav.next { right: 10px; }
   .carousel-nav:disabled { opacity: 0.2; pointer-events: none; }
-
-  /* SWIPE HINT */
   .swipe-hint { font-size: 10px; letter-spacing: 2px; color: var(--muted); text-align: center; padding: 6px 0 0; text-transform: uppercase; opacity: 0.6; }
 
   /* FORM */
@@ -312,6 +241,177 @@ const css = `
   .btn-primary:hover { box-shadow: 0 0 30px #00ff7f77; transform: translateY(-1px); }
   .btn-secondary { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 13px 18px; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; color: var(--muted); cursor: pointer; transition: all 0.2s; }
   .btn-secondary:hover { border-color: var(--muted); color: var(--text); }
+
+  /* ===== GYM TAB ===== */
+  .gym-page { padding: 4px 0; }
+
+  /* Muscle group grid */
+  .muscle-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .muscle-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 14px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .muscle-card::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--mg-color, var(--green));
+    box-shadow: 0 0 10px var(--mg-color, var(--green));
+  }
+  .muscle-card:hover {
+    border-color: var(--mg-color, var(--green));
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    transform: translateY(-2px);
+  }
+  .muscle-card:active { transform: scale(0.97); }
+  .muscle-emoji { font-size: 26px; margin-bottom: 6px; display: block; }
+  .muscle-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px; letter-spacing: 2px;
+    color: var(--mg-color, var(--green));
+    line-height: 1;
+  }
+  .muscle-count {
+    font-size: 11px; letter-spacing: 1px; color: var(--muted);
+    text-transform: uppercase; margin-top: 4px;
+  }
+
+  /* Muscle group detail view */
+  .gym-back-btn {
+    display: flex; align-items: center; gap: 8px;
+    background: none; border: none;
+    color: var(--muted); font-family: 'Bebas Neue', sans-serif;
+    font-size: 15px; letter-spacing: 2px; cursor: pointer;
+    padding: 4px 0 14px; transition: color 0.15s;
+  }
+  .gym-back-btn:hover { color: var(--green-bright); }
+  .gym-section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px; letter-spacing: 4px;
+    margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
+  }
+  .gym-add-exercise-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface2); border: 1px dashed var(--border);
+    border-radius: 12px; padding: 12px 16px; width: 100%;
+    color: var(--muted); font-family: 'Bebas Neue', sans-serif;
+    font-size: 15px; letter-spacing: 2px; cursor: pointer;
+    transition: all 0.2s; margin-bottom: 10px;
+  }
+  .gym-add-exercise-btn:hover { border-color: var(--green); color: var(--green); background: rgba(29,185,84,0.05); }
+
+  /* Exercise card in list */
+  .exercise-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px; margin-bottom: 10px;
+    display: flex; overflow: hidden;
+    cursor: pointer; transition: all 0.2s; position: relative;
+  }
+  .exercise-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--mg-color, var(--green));
+    box-shadow: 0 0 8px var(--mg-color, var(--green));
+  }
+  .exercise-card:hover { border-color: var(--mg-color, var(--green)); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+  .exercise-img { width: 72px; height: 72px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: #0a1a0d; font-size: 28px; overflow: hidden; }
+  .exercise-img img { width: 100%; height: 100%; object-fit: cover; }
+  .exercise-body { flex: 1; padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; }
+  .exercise-name { font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 1px; color: var(--text); margin-bottom: 6px; }
+  .exercise-weights { display: flex; gap: 8px; flex-wrap: wrap; }
+  .weight-pill {
+    display: flex; align-items: center; gap: 5px;
+    background: rgba(5,13,7,0.7);
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 3px 10px;
+    font-size: 12px;
+  }
+  .weight-pill-emoji { font-size: 12px; }
+  .weight-pill-name { font-family: 'Bebas Neue', sans-serif; font-size: 12px; letter-spacing: 1px; color: var(--muted); }
+  .weight-pill-kg { font-family: 'Bebas Neue', sans-serif; font-size: 14px; letter-spacing: 1px; color: var(--green-bright); }
+  .weight-pill-kg.empty { color: #2a4a30; }
+
+  /* Exercise detail modal */
+  .exercise-detail-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.92); display: flex; align-items: flex-end; z-index: 200; backdrop-filter: blur(8px); }
+  .exercise-detail-sheet { background: var(--surface); width: 100%; border-radius: 24px 24px 0 0; border-top: 1px solid var(--border); border-left: 1px solid var(--border); border-right: 1px solid var(--border); padding: 0 0 36px; animation: sheetUp 0.3s cubic-bezier(.22,1,.36,1); max-height: 92vh; overflow-y: auto; }
+  .exercise-detail-img { width: 100%; min-height: 180px; background: #0a1a0d; display: flex; align-items: center; justify-content: center; font-size: 80px; position: relative; overflow: hidden; }
+  .exercise-detail-img img { width: 100%; height: auto; object-fit: contain; max-height: 240px; display: block; }
+  .exercise-detail-mg-badge { position: absolute; top: 14px; right: 14px; font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 2px; padding: 3px 12px; border-radius: 8px; border: 1px solid; background: rgba(5,13,7,0.8); backdrop-filter: blur(6px); }
+  .exercise-detail-body { padding: 18px 20px 0; }
+  .exercise-detail-name { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 3px; line-height: 1; margin-bottom: 14px; }
+  .exercise-detail-divider { height: 1px; background: var(--border); margin: 14px 0; }
+  .exercise-weights-title { font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 12px; }
+  .person-weight-row {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
+  }
+  .person-weight-emoji { font-size: 22px; }
+  .person-weight-name { font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 2px; color: var(--text); flex: 1; }
+  .weight-input-wrap { display: flex; align-items: center; gap: 6px; }
+  .weight-input {
+    width: 72px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px;
+    color: var(--green-bright); font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px; letter-spacing: 1px; text-align: center; outline: none;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+  }
+  .weight-input::-webkit-outer-spin-button,
+  .weight-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .weight-input:focus { border-color: var(--green); box-shadow: 0 0 0 2px rgba(29,185,84,0.15); }
+  .weight-unit { font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 1px; color: var(--muted); }
+  .sets-reps-row { display: flex; gap: 8px; margin-top: 6px; }
+  .sets-reps-input {
+    flex: 1; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 8px;
+    color: var(--text); font-family: 'Rajdhani', sans-serif;
+    font-size: 13px; outline: none; transition: border-color 0.2s; text-align: center;
+  }
+  .sets-reps-input:focus { border-color: var(--green); }
+  .sets-reps-label { font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; text-align: center; margin-top: 3px; }
+  .exercise-detail-close {
+    position: absolute; top: 14px; left: 14px;
+    background: rgba(5,13,7,0.8); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 12px;
+    color: var(--muted); font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px; letter-spacing: 1px; cursor: pointer;
+    backdrop-filter: blur(6px); transition: all 0.15s;
+  }
+  .exercise-detail-close:hover { color: var(--text); border-color: var(--green); }
+  .exercise-detail-actions { display: flex; gap: 8px; margin-top: 14px; padding-bottom: 4px; }
+
+  /* Muscle group select pills */
+  .muscle-select-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+  .muscle-pill {
+    padding: 6px 14px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--muted); font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px; letter-spacing: 1px; cursor: pointer; transition: all 0.15s;
+  }
+  .muscle-pill.selected {
+    border-color: var(--mg-color);
+    color: var(--mg-color);
+    background: color-mix(in srgb, var(--mg-color) 12%, var(--surface2));
+    box-shadow: 0 0 10px color-mix(in srgb, var(--mg-color) 30%, transparent);
+  }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 40px 20px; }
+  .empty-state-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-state-text { font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 3px; color: var(--muted); }
+  .empty-state-sub { font-size: 12px; color: #2a4a30; margin-top: 4px; letter-spacing: 1px; }
 `;
 
 // ---- Carousel Component ----
@@ -408,29 +508,348 @@ function TierCarousel({ tier, items, onClose }) {
   );
 }
 
-// ---- Counters Component ----
-function CountersTab({ counters, onIncrement, onDecrement, onReset }) {
-  const emojis = { Halewijn: "🦁", Reinout: "🐺", Siben: "🦅" };
+// ---- Exercise Form ----
+function ExerciseForm({ editItem, defaultMuscleGroup, onClose, onSave }) {
+  const [form, setForm] = useState({
+    name: editItem?.name || "",
+    muscleGroup: editItem?.muscleGroup || defaultMuscleGroup || "chest",
+    photoUrl: editItem?.photoUrl || "",
+  });
+  const [preview, setPreview] = useState(editItem?.photoUrl || null);
+  const [error, setError] = useState("");
+  const fileRef = useRef();
+
+  const handleFile = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setPreview(ev.target.result);
+      setForm(f => ({ ...f, photoUrl: ev.target.result }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSave = () => {
+    if (!form.name.trim()) { setError("Voer een naam in"); return; }
+    onSave(form);
+  };
+
+  const mg = getMuscleGroup(form.muscleGroup);
+
   return (
-    <div className="counters-page">
-      <div className="counters-title">⚡ Gedronken blikjes ⚡</div>
-      {PERSONS.map(name => (
-        <div key={name} className="counter-card">
-          <div className="counter-top">
-            <div className="counter-name">{name}</div>
-            <span className="counter-emoji">{emojis[name]}</span>
-          </div>
-          <div className="counter-body">
-            <button className="counter-btn minus" onClick={() => onDecrement(name)}>−</button>
-            <div>
-              <div className="counter-number">{counters[name] ?? 0}</div>
-              <div className="counter-label">blikjes</div>
-            </div>
-            <button className="counter-btn plus" onClick={() => onIncrement(name)}>+</button>
-          </div>
-          <button className="counter-reset" onClick={() => onReset(name)}>↺ Reset</button>
+    <div className="form-overlay">
+      <div className="form-sheet">
+        <div className="sheet-handle" />
+        <div className="sheet-title">{editItem ? "✏️ Oefening bewerken" : "🏋️ Nieuwe oefening"}</div>
+
+        <div className="form-group">
+          <label className="form-label">Naam</label>
+          <input
+            className="form-input"
+            placeholder="bv. Bench Press"
+            value={form.name}
+            onChange={e => { setForm({ ...form, name: e.target.value }); setError(""); }}
+          />
+          {error && <div style={{ color: "#e05050", fontSize: 12, marginTop: 4, letterSpacing: 1 }}>{error}</div>}
         </div>
-      ))}
+
+        <div className="form-group">
+          <label className="form-label">Spiergroep</label>
+          <div className="muscle-select-wrap">
+            {MUSCLE_GROUPS.map(m => (
+              <button
+                key={m.id}
+                className={`muscle-pill${form.muscleGroup === m.id ? " selected" : ""}`}
+                style={{ "--mg-color": m.color }}
+                onClick={() => setForm({ ...form, muscleGroup: m.id })}
+              >
+                {m.emoji} {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="form-group">
+          <label className="form-label">Foto</label>
+          {preview ? (
+            <div className="photo-preview">
+              <img src={preview} alt="preview" />
+              <button className="photo-change" onClick={() => fileRef.current.click()}>🔄 Wijzigen</button>
+            </div>
+          ) : (
+            <div className="photo-upload" onClick={() => fileRef.current.click()}>
+              <div style={{ fontSize: 28, marginBottom: 6 }}>📷</div>
+              <div style={{ fontSize: 13, color: "var(--muted)", letterSpacing: 1 }}>Tik om foto te uploaden</div>
+            </div>
+          )}
+          <input type="file" accept="image/*" ref={fileRef} style={{ display: "none" }} onChange={handleFile} />
+        </div>
+
+        <div className="form-actions">
+          <button className="btn-secondary" onClick={onClose}>Annuleren</button>
+          <button className="btn-primary" onClick={handleSave}>{editItem ? "Opslaan" : "Toevoegen"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- Exercise Detail ----
+function ExerciseDetail({ exercise, onClose, onEdit, onDelete }) {
+  const mg = getMuscleGroup(exercise.muscleGroup);
+  const [weights, setWeights] = useState(exercise.weights || {});
+  const [saving, setSaving] = useState(false);
+
+  const handleWeightChange = (personId, field, value) => {
+    setWeights(prev => ({
+      ...prev,
+      [personId]: { ...(prev[personId] || {}), [field]: value }
+    }));
+  };
+
+  const handleSaveWeights = async () => {
+    setSaving(true);
+    try {
+      await updateDoc(doc(db, "exercises", exercise.id), { weights });
+    } catch (e) { console.error(e); }
+    setSaving(false);
+  };
+
+  return (
+    <div className="exercise-detail-overlay" onClick={onClose}>
+      <div className="exercise-detail-sheet" onClick={e => e.stopPropagation()}>
+        <div className="exercise-detail-img">
+          {exercise.photoUrl
+            ? <img src={exercise.photoUrl} alt={exercise.name} />
+            : <span>🏋️</span>
+          }
+          <button className="exercise-detail-close" onClick={onClose}>✕ Sluiten</button>
+          <div
+            className="exercise-detail-mg-badge"
+            style={{ color: mg.color, borderColor: mg.color + "88" }}
+          >
+            {mg.emoji} {mg.label}
+          </div>
+        </div>
+
+        <div className="exercise-detail-body">
+          <div className="exercise-detail-name">{exercise.name}</div>
+
+          <div className="exercise-detail-divider" />
+          <div className="exercise-weights-title">Gewichten per persoon</div>
+
+          {PERSONS.map(person => {
+            const pw = weights[person.id] || {};
+            return (
+              <div key={person.id} className="person-weight-row">
+                <span className="person-weight-emoji">{person.emoji}</span>
+                <span className="person-weight-name">{person.label}</span>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+                  <div className="weight-input-wrap">
+                    <input
+                      className="weight-input"
+                      type="number"
+                      min="0"
+                      step="2.5"
+                      placeholder="—"
+                      value={pw.kg || ""}
+                      onChange={e => handleWeightChange(person.id, "kg", e.target.value)}
+                    />
+                    <span className="weight-unit">kg</span>
+                  </div>
+                  <div className="sets-reps-row">
+                    <div>
+                      <input
+                        className="sets-reps-input"
+                        type="number"
+                        min="0"
+                        placeholder="—"
+                        value={pw.sets || ""}
+                        onChange={e => handleWeightChange(person.id, "sets", e.target.value)}
+                        style={{ width: 46 }}
+                      />
+                      <div className="sets-reps-label">Sets</div>
+                    </div>
+                    <div>
+                      <input
+                        className="sets-reps-input"
+                        type="number"
+                        min="0"
+                        placeholder="—"
+                        value={pw.reps || ""}
+                        onChange={e => handleWeightChange(person.id, "reps", e.target.value)}
+                        style={{ width: 46 }}
+                      />
+                      <div className="sets-reps-label">Reps</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          <div className="exercise-detail-actions">
+            <button
+              className="btn-primary"
+              onClick={handleSaveWeights}
+              style={{ opacity: saving ? 0.7 : 1 }}
+            >
+              {saving ? "Opslaan..." : "💾 Opslaan"}
+            </button>
+            <button className="icon-btn" onClick={onEdit} style={{ padding: "10px 14px" }}>✏️</button>
+            <button className="icon-btn del" onClick={onDelete} style={{ padding: "10px 14px" }}>🗑</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- Gym Tab ----
+function GymTab({ exercises, onAddExercise, onEditExercise, onDeleteExercise }) {
+  const [selectedGroup, setSelectedGroup] = useState(null);
+  const [detailExercise, setDetailExercise] = useState(null);
+  const [editExercise, setEditExercise] = useState(null);
+  const [showAdd, setShowAdd] = useState(false);
+
+  const groupedExercises = {};
+  MUSCLE_GROUPS.forEach(mg => {
+    groupedExercises[mg.id] = exercises.filter(e => e.muscleGroup === mg.id);
+  });
+
+  const handleDeleteExercise = async (id) => {
+    await onDeleteExercise(id);
+    setDetailExercise(null);
+  };
+
+  const handleEditSave = async (form) => {
+    if (editExercise) {
+      await onEditExercise(editExercise.id, form);
+      setDetailExercise(prev => prev ? { ...prev, ...form } : null);
+    }
+    setEditExercise(null);
+  };
+
+  const handleAddSave = async (form) => {
+    await onAddExercise(form);
+    setShowAdd(false);
+  };
+
+  if (selectedGroup) {
+    const mg = getMuscleGroup(selectedGroup);
+    const items = groupedExercises[selectedGroup] || [];
+
+    return (
+      <div className="gym-page">
+        <button className="gym-back-btn" onClick={() => setSelectedGroup(null)}>
+          ← Alle spiergroepen
+        </button>
+        <div className="gym-section-title" style={{ color: mg.color }}>
+          <span>{mg.emoji}</span> {mg.label}
+        </div>
+
+        <button
+          className="gym-add-exercise-btn"
+          onClick={() => setShowAdd(true)}
+        >
+          <span style={{ fontSize: 18 }}>+</span>
+          <span>Oefening toevoegen</span>
+        </button>
+
+        {items.length === 0 ? (
+          <div className="empty-state">
+            <div className="empty-state-icon">{mg.emoji}</div>
+            <div className="empty-state-text">Geen oefeningen</div>
+            <div className="empty-state-sub">Voeg je eerste {mg.label.toLowerCase()} oefening toe</div>
+          </div>
+        ) : (
+          items.map(ex => {
+            const pw = ex.weights || {};
+            return (
+              <div
+                key={ex.id}
+                className="exercise-card"
+                style={{ "--mg-color": mg.color }}
+                onClick={() => setDetailExercise(ex)}
+              >
+                <div className="exercise-img">
+                  {ex.photoUrl ? <img src={ex.photoUrl} alt={ex.name} /> : "🏋️"}
+                </div>
+                <div className="exercise-body">
+                  <div className="exercise-name">{ex.name}</div>
+                  <div className="exercise-weights">
+                    {PERSONS.map(person => {
+                      const kg = pw[person.id]?.kg;
+                      return (
+                        <div key={person.id} className="weight-pill">
+                          <span className="weight-pill-emoji">{person.emoji}</span>
+                          <span className={`weight-pill-kg${!kg ? " empty" : ""}`}>
+                            {kg ? `${kg}kg` : "—"}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+
+        {showAdd && (
+          <ExerciseForm
+            defaultMuscleGroup={selectedGroup}
+            onClose={() => setShowAdd(false)}
+            onSave={handleAddSave}
+          />
+        )}
+
+        {detailExercise && (
+          <ExerciseDetail
+            exercise={detailExercise}
+            onClose={() => setDetailExercise(null)}
+            onEdit={() => { setEditExercise(detailExercise); setDetailExercise(null); }}
+            onDelete={() => handleDeleteExercise(detailExercise.id)}
+          />
+        )}
+
+        {editExercise && (
+          <ExerciseForm
+            editItem={editExercise}
+            onClose={() => setEditExercise(null)}
+            onSave={handleEditSave}
+          />
+        )}
+      </div>
+    );
+  }
+
+  // Top-level: muscle group grid
+  return (
+    <div className="gym-page">
+      <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 13, letterSpacing: 4, color: "var(--muted)", textTransform: "uppercase", textAlign: "center", marginBottom: 14 }}>
+        🏋️ Selecteer spiergroep 🏋️
+      </div>
+      <div className="muscle-grid">
+        {MUSCLE_GROUPS.map(mg => {
+          const count = groupedExercises[mg.id]?.length || 0;
+          return (
+            <div
+              key={mg.id}
+              className="muscle-card"
+              style={{ "--mg-color": mg.color }}
+              onClick={() => setSelectedGroup(mg.id)}
+            >
+              <span className="muscle-emoji">{mg.emoji}</span>
+              <div className="muscle-name">{mg.label}</div>
+              <div className="muscle-count">
+                {count} oefening{count !== 1 ? "en" : ""}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -439,13 +858,13 @@ function CountersTab({ counters, onIncrement, onDecrement, onReset }) {
 export default function App() {
   const [tab, setTab] = useState("list");
   const [ratings, setRatings] = useState([]);
+  const [exercises, setExercises] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState({ name: "", score: "5", taste: "", photoUrl: "" });
   const [preview, setPreview] = useState(null);
   const [detailItem, setDetailItem] = useState(null);
-  const [carousel, setCarousel] = useState(null); // { tier, items }
-  const [counters, setCounters] = useState({ Halewijn: 0, Reinout: 0, Siben: 0 });
+  const [carousel, setCarousel] = useState(null);
   const fileRef = useRef();
 
   // Firebase: ratings
@@ -457,20 +876,14 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // Firebase: counters
+  // Firebase: exercises
   useEffect(() => {
-    const unsub = onSnapshot(countersRef, (snap) => {
-      const data = {};
-      snap.docs.forEach(d => { data[d.id] = d.data().count ?? 0; });
-      setCounters(prev => ({ ...prev, ...data }));
+    const unsub = onSnapshot(exercisesRef, (snap) => {
+      const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      setExercises(data);
     });
     return () => unsub();
   }, []);
-
-  const updateCounter = async (name, val) => {
-    const ref = doc(db, "counters", name);
-    await setDoc(ref, { count: Math.max(0, val) });
-  };
 
   const sorted = [...ratings].sort((a, b) => b.score - a.score);
   const currentScore = parseFloat(form.score) || 0;
@@ -520,6 +933,19 @@ export default function App() {
     setCarousel({ tier, items });
   };
 
+  // Gym exercise CRUD
+  const handleAddExercise = async (form) => {
+    await addDoc(exercisesRef, { ...form, weights: {}, date: new Date().toLocaleDateString("nl-BE") });
+  };
+
+  const handleEditExercise = async (id, form) => {
+    await updateDoc(doc(db, "exercises", id), form);
+  };
+
+  const handleDeleteExercise = async (id) => {
+    await deleteDoc(doc(db, "exercises", id));
+  };
+
   return (
     <>
       <style>{css}</style>
@@ -535,13 +961,15 @@ export default function App() {
                 <div className="logo-sub">Tier List</div>
               </div>
             </div>
-            <button className="add-btn" onClick={openAdd}>+ Toevoegen</button>
+            {tab !== "gym" && (
+              <button className="add-btn" onClick={openAdd}>+ Toevoegen</button>
+            )}
           </div>
           <div className="tabs">
             {[
-              { id: "list",     label: "📋 Overzicht" },
-              { id: "tier",     label: "🏆 Tier List" },
-              { id: "counters", label: "🥤 Tellers" },
+              { id: "list", label: "📋 Overzicht" },
+              { id: "tier", label: "🏆 Tier List" },
+              { id: "gym",  label: "🏋️ Gym" },
             ].map(t => (
               <button
                 key={t.id}
@@ -628,13 +1056,13 @@ export default function App() {
             );
           })}
 
-          {/* COUNTERS VIEW */}
-          {tab === "counters" && (
-            <CountersTab
-              counters={counters}
-              onIncrement={name => updateCounter(name, (counters[name] ?? 0) + 1)}
-              onDecrement={name => updateCounter(name, (counters[name] ?? 0) - 1)}
-              onReset={name => updateCounter(name, 0)}
+          {/* GYM VIEW */}
+          {tab === "gym" && (
+            <GymTab
+              exercises={exercises}
+              onAddExercise={handleAddExercise}
+              onEditExercise={handleEditExercise}
+              onDeleteExercise={handleDeleteExercise}
             />
           )}
         </div>
@@ -648,7 +1076,7 @@ export default function App() {
           />
         )}
 
-        {/* DETAIL MODAL (small tap on icon) */}
+        {/* DETAIL MODAL */}
         {detailItem && (() => {
           const tier = getTier(detailItem.score);
           return (
@@ -685,7 +1113,7 @@ export default function App() {
           );
         })()}
 
-        {/* FORM */}
+        {/* MONSTER FORM */}
         {showForm && (
           <div className="form-overlay">
             <div className="form-sheet">
